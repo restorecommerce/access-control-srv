@@ -1,0 +1,34 @@
+---
+policy_sets:
+  - id: PolicySetMulti
+    name: Multiple attributes
+    description: Rule target with multiple roles and actions
+    combining_algorithm: urn:oasis:names:tc:xacml:3.0:rule-combining-algorithm:permit-overrides
+    policies:
+      - id: PolicyMulti
+        name: Bucket policy
+        description: Bucket access for multiple roles and actions
+        combining_algorithm: urn:oasis:names:tc:xacml:3.0:rule-combining-algorithm:permit-overrides
+        target:
+          resources:
+            - id: urn:restorecommerce:acs:names:model:entity
+              value: urn:restorecommerce:acs:model:bucket.Bucket
+        rules:
+          - id: RuleMulti1
+            name: Admin or Verwalter may read or modify
+            description: Two roles and two actions in one rule target
+            target:
+              subjects:
+                - id: urn:restorecommerce:acs:names:role
+                  value: Admin
+                - id: urn:restorecommerce:acs:names:role
+                  value: Verwalter
+              resources:
+                - id: urn:restorecommerce:acs:names:model:entity
+                  value: urn:restorecommerce:acs:model:bucket.Bucket
+              actions:
+                - id: urn:oasis:names:tc:xacml:1.0:action:action-id
+                  value: urn:restorecommerce:acs:names:action:read
+                - id: urn:oasis:names:tc:xacml:1.0:action:action-id
+                  value: urn:restorecommerce:acs:names:action:modify
+            effect: PERMIT

@@ -640,6 +640,44 @@ describe('Testing access control core', () => {
       await requestAndValidate(ac, request, Response_Decision.DENY);
     });
   });
+
+  describe('testing rules with multiple attributes in target', () => {
+    beforeAll(async () => {
+      await prepare('./test/fixtures/multiple_attributes.yml');
+    });
+
+    const build = (role: string, action: string) => testUtils.buildRequest({
+      subjectID: 'Alice',
+      subjectRole: role,
+      roleScopingEntity: 'urn:restorecommerce:acs:model:organization.Organization',
+      roleScopingInstance: 'Org1',
+      resourceType: 'urn:restorecommerce:acs:model:bucket.Bucket',
+      resourceID: 'Bucket 1',
+      actionType: `urn:restorecommerce:acs:names:action:${action}`
+    });
+
+    it('should PERMIT first action of rule (read)', async () => {
+      await requestAndValidate(ac, build('Admin', 'read'), Response_Decision.PERMIT);
+    });
+    it('should PERMIT second action of rule (modify)', async () => {
+      await requestAndValidate(ac, build('Admin', 'modify'), Response_Decision.PERMIT);
+    });
+    it('should return INDETERMINATE for action not listed in rule (delete)', async () => {
+      await requestAndValidate(ac, build('Admin', 'delete'), Response_Decision.INDETERMINATE);
+    });
+    it('should PERMIT first role of rule (Admin)', async () => {
+      await requestAndValidate(ac, build('Admin', 'read'), Response_Decision.PERMIT);
+    });
+    it('should PERMIT second role of rule (Verwalter)', async () => {
+      await requestAndValidate(ac, build('Verwalter', 'read'), Response_Decision.PERMIT);
+    });
+    it('should return INDETERMINATE for role not listed in rule', async () => {
+      await requestAndValidate(ac, build('SimpleUser', 'read'), Response_Decision.INDETERMINATE);
+    });
+  });
+
+
+
   // temp comment nock tests
   // describe('testing rules with GraphQL queries', () => {
   //   beforeAll(async () => {
