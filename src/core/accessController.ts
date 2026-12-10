@@ -769,7 +769,8 @@ export class AccessController {
 
   /**
    * Check if the Rule's Subject Role matches with atleast
-   * one of the user role associations role value
+   * one of the user role associations role value.
+   * Multiple role attributes on the rule are treated as alternatives (OR).
    *
    * @param ruleAttributes
    * @param requestSubAttributes
@@ -780,31 +781,31 @@ export class AccessController {
     const context = (request as any)?.context as ContextWithSubResolved;
     // Just check the Role value matches here in subject
     const roleURN = urns.role;
-    let ruleRole: string;
     if (!ruleSubAttributes || ruleSubAttributes.length === 0) {
       return true;
     }
-    ruleSubAttributes?.forEach((subjectObject) => {
-      if (subjectObject?.id === roleURN) {
-        ruleRole = subjectObject?.value;
-      }
-    });
+
+    const ruleRoles = ruleSubAttributes
+      .filter(a => a?.id === roleURN)
+      .map(a => a.value);
 
     // must be a rule subject targetted to specific user
-    if (!ruleRole && this.attributesMatch(ruleSubAttributes, requestSubAttributes)) {
+    if (!ruleRoles.length && this.attributesMatch(ruleSubAttributes, requestSubAttributes)) {
       this.logger.debug('Rule subject targetted to specific user', ruleSubAttributes);
       return true;
     }
 
-    if (!ruleRole) {
-      this.logger.debug(`Subject does not match with rule attributes`, ruleSubAttributes);
+    if (!ruleRoles.length) {
+      this.logger.debug('Subject does not match with rule attributes', ruleSubAttributes);
       return false;
     }
     if (!context?.subject?.role_associations) {
       this.logger.debug('Subject role associations missing', ruleSubAttributes);
       return false;
     }
-    return context?.subject?.role_associations?.some((roleObj) => roleObj?.role === ruleRole);
+    return context.subject.role_associations.some(
+      (roleObj) => ruleRoles.includes(roleObj?.role)
+    );
   }
 
   /**
