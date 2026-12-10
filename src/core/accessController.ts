@@ -674,19 +674,10 @@ export class AccessController {
    * @param requestAttributes
    */
   private attributesMatch(ruleAttributes: Attribute[], requestAttributes: Attribute[]): boolean {
-    for (const attribute of ruleAttributes || []) {
-      const id = attribute?.id;
-      const value = attribute?.value;
-      const match = !!requestAttributes?.find((requestAttribute) => {
-        // return requestAttribute.id == id && requestAttribute.value == value;
-        if (requestAttribute?.id == id && requestAttribute?.value == value) {
-          return true;
-        } else {
-          return false;
-        }
-      });
-
-      if (!match) {
+    const byId = _.groupBy((ruleAttributes ?? []).filter(a => a?.id), 'id');
+    for (const [id, ruleAttrs] of Object.entries(byId)) {
+      const values = new Set(ruleAttrs.map(a => a.value));
+      if (!requestAttributes?.some(r => r?.id === id && values.has(r.value))) {
         return false;
       }
     }
